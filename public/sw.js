@@ -1,4 +1,4 @@
-const CACHE_NAME = 'teebox-v2';
+const CACHE_NAME = 'teebox-v3';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

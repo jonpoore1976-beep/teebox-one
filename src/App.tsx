@@ -192,7 +192,7 @@ const TeeBoxShell: React.FC = () => {
       )}
 
       {/* MAIN STICKY HEADER */}
-      <header className="sticky top-0 z-30 border-b border-[#E2E8E4] bg-white/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-[#E2E8E4] bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2.5 sm:px-6">
           {/* Brand Logo */}
           <button
@@ -662,10 +662,10 @@ const TeeBoxShell: React.FC = () => {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-16 left-1/2 z-50 -translate-x-1/2 lg:bottom-6"
+          className="fixed right-3 bottom-6 left-3 z-50 flex justify-center pointer-events-none"
         >
           <div
-            className={`flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold shadow-xl ring-1 ${
+            className={`pointer-events-auto flex max-w-md items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold shadow-xl ring-1 ${
               toast.tone === 'gold'
                 ? 'bg-[#164234] text-[#F2D399] ring-[#D4A359]/60'
                 : toast.tone === 'info'
@@ -674,7 +674,7 @@ const TeeBoxShell: React.FC = () => {
             }`}
           >
             <CheckCircle2 className="h-4 w-4 shrink-0 text-[#D4A359]" />
-            <span className="whitespace-nowrap">{toast.text}</span>
+            <span className="leading-snug">{toast.text}</span>
           </div>
         </div>
       )}
