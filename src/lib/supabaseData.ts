@@ -256,6 +256,7 @@ export async function fetchLiveTeeBoxState(authUserId: string): Promise<TeeBoxSt
     taggedPartnerIds: p.tagged_partner_ids?.length ? p.tagged_partner_ids : undefined,
     playedTogetherVerified: Boolean(p.played_together_verified),
     roundScore: p.round_score ?? undefined,
+    photoUrl: p.photo_url ?? undefined,
     photoTheme: p.photo_theme ?? undefined,
     photoCaption: p.photo_caption ?? undefined,
     instagram: p.instagram_meta ?? undefined,

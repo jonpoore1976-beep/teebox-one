@@ -2,17 +2,18 @@ import React, { useMemo, useState } from 'react';
 import {
   Award,
   Camera,
-  Check,
   FileText,
   Flag,
+  ImagePlus,
   Sparkles,
-  Users,
+  Trash2,
   Wand2,
 } from 'lucide-react';
 import { Avatar } from '../../components/Avatar';
 import { CanonicalClubPicker } from '../../components/CanonicalClubPicker';
 import { MissingClubModal } from '../../components/ClubModals';
 import { GolferMultiPicker } from '../../components/GolferSearchPicker';
+import { compressPostPhoto } from '../../components/imageUtils';
 import { SAMPLE_IG_REELS } from '../../data/seedData';
 import { useTeeBox } from '../../store/TeeBoxContext';
 import type { FeedPostType, ResumeMediaCategory } from '../../types/teebox';
@@ -27,11 +28,11 @@ const MODES: { id: ComposerMode; label: string; shortLabel: string; icon: React.
 ];
 
 export const PostComposer: React.FC = () => {
-  const { state, activeUser, createPost } = useTeeBox();
+  const { state, activeUser, createPost, showToast } = useTeeBox();
   const [expanded, setExpanded] = useState(false);
   const [mode, setMode] = useState<ComposerMode>('round_checkin');
   const [body, setBody] = useState('');
-  const [clubId, setClubId] = useState(activeUser.homeClubId || 'sandhurst-club');
+  const [clubId, setClubId] = useState(activeUser.homeClubId || '');
   const [courseId, setCourseId] = useState(() => {
     const club = state.clubs.find((c) => c.id === activeUser.homeClubId);
     return club?.courses[0]?.id ?? '';
@@ -39,6 +40,8 @@ export const PostComposer: React.FC = () => {
   const [taggedPartners, setTaggedPartners] = useState<string[]>([]);
   const [roundScore, setRoundScore] = useState('');
   const [photoTheme, setPhotoTheme] = useState<'sandbelt' | 'links' | 'sunrise' | 'academy' | 'peninsula'>('sandbelt');
+  const [uploadedPhoto, setUploadedPhoto] = useState<string | null>(null);
+  const [photoLoading, setPhotoLoading] = useState(false);
 
   // Instagram fields
   const [igUrl, setIgUrl] = useState('');
@@ -71,6 +74,21 @@ export const PostComposer: React.FC = () => {
     setTaggedPartners((prev) =>
       prev.includes(uid) ? prev.filter((id) => id !== uid) : [...prev, uid]
     );
+  };
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPhotoLoading(true);
+    try {
+      const compressed = await compressPostPhoto(file);
+      setUploadedPhoto(compressed);
+    } catch {
+      showToast('Please choose a valid photo (JPG, PNG, or WebP).', 'info');
+    } finally {
+      setPhotoLoading(false);
+      e.target.value = '';
+    }
   };
 
   const handlePasteSampleIg = () => {
@@ -107,6 +125,7 @@ export const PostComposer: React.FC = () => {
         taggedPartnerIds: taggedPartners.length ? taggedPartners : undefined,
         playedTogetherVerified: taggedPartners.length > 0,
         roundScore: roundScore.trim() || undefined,
+        photoUrl: uploadedPhoto || undefined,
         photoTheme,
         photoCaption: roundScore.trim() ? `Round logged · ${roundScore.trim()}` : 'Verified Round Check-In',
       });
@@ -119,6 +138,7 @@ export const PostComposer: React.FC = () => {
         courseId: courseId || undefined,
         taggedPartnerIds: taggedPartners.length ? taggedPartners : undefined,
         playedTogetherVerified: taggedPartners.length > 0,
+        photoUrl: uploadedPhoto || undefined,
         instagram: {
           url: igUrl.trim(),
           handle: activeUser.instagramHandle || activeUser.handle,
@@ -145,6 +165,7 @@ export const PostComposer: React.FC = () => {
         body: body.trim(),
         clubId: clubId || undefined,
         courseId: courseId || undefined,
+        photoUrl: uploadedPhoto || undefined,
         article: articleUrl.trim()
           ? {
               url: articleUrl.startsWith('http') ? articleUrl : `https://${articleUrl}`,
@@ -177,6 +198,7 @@ export const PostComposer: React.FC = () => {
     setArticleUrl('');
     setArticleTitle('');
     setArticleExcerpt('');
+    setUploadedPhoto(null);
     setExpanded(false);
   };
 
@@ -430,6 +452,51 @@ export const PostComposer: React.FC = () => {
               label="Tag Playing Partners (attaches “Played Together” badge)"
               placeholder="Search your golf connections by name, club, or @handle..."
             />
+          )}
+
+          {/* Real Photo Attachment (Round Check-In, Article / Report, or Private IG Cover) */}
+          {(mode === 'round_checkin' || mode === 'article' || mode === 'instagram') && (
+            <div className="space-y-2 rounded-xl border border-[#E2E8E4] bg-[#FAFBF9] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-semibold text-[#1E292B]">
+                  {mode === 'instagram'
+                    ? 'Optional Photo Cover (handy if your Instagram account is Private)'
+                    : 'Attach a Photo from Your Device / Camera Roll (optional)'}
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#EDF4F1] px-3 py-1.5 text-xs font-bold text-[#164234] hover:bg-[#DFECE6]">
+                    <ImagePlus className="h-3.5 w-3.5 text-[#164234]" />
+                    {photoLoading ? 'Processing...' : uploadedPhoto ? 'Change Photo' : 'Add Photo'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handlePhotoUpload}
+                      className="hidden"
+                    />
+                  </label>
+                  {uploadedPhoto && (
+                    <button
+                      type="button"
+                      onClick={() => setUploadedPhoto(null)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {uploadedPhoto && (
+                <div className="overflow-hidden rounded-xl border border-[#E2E8E4] bg-white">
+                  <img
+                    src={uploadedPhoto}
+                    alt="Upload preview"
+                    className="max-h-56 w-full object-cover"
+                  />
+                </div>
+              )}
+            </div>
           )}
 
           {/* Post Body */}

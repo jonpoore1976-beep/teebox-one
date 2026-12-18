@@ -50,3 +50,28 @@ export async function uploadAvatarDataUrl(
   const { data } = supabase.storage.from('avatars').getPublicUrl(path);
   return `${data.publicUrl}?t=${Date.now()}`;
 }
+
+/**
+ * Uploads a compressed post/round photo to the owner-scoped path
+ * `round-photos/{userId}/{timestamp}-{rand}.jpg` in Supabase Storage.
+ */
+export async function uploadPostPhotoDataUrl(
+  userId: string,
+  dataUrl: string
+): Promise<string | null> {
+  if (!supabase) return null;
+  const res = await fetch(dataUrl);
+  const blob = await res.blob();
+  const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+
+  const { error } = await supabase.storage.from('round-photos').upload(path, blob, {
+    contentType: 'image/jpeg',
+    upsert: false,
+  });
+  if (error) {
+    throw error;
+  }
+
+  const { data } = supabase.storage.from('round-photos').getPublicUrl(path);
+  return data.publicUrl;
+}

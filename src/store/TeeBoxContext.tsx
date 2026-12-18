@@ -5,7 +5,12 @@ import {
   ROLE_USER_IDS,
 } from '../data/seedData';
 import { VICTORIAN_REGIONS } from '../data/victorianClubs';
-import { isSupabaseConfigured, supabase, uploadAvatarDataUrl } from '../lib/supabase';
+import {
+  isSupabaseConfigured,
+  supabase,
+  uploadAvatarDataUrl,
+  uploadPostPhotoDataUrl,
+} from '../lib/supabase';
 import { fetchLiveTeeBoxState } from '../lib/supabaseData';
 import type {
   AccessType,
@@ -632,9 +637,19 @@ export const TeeBoxProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
 
     if (appMode === 'live' && supabase && authUserId) {
-      supabase
-        .from('posts')
-        .insert({
+      const client = supabase;
+      (async () => {
+        let uploadedPhotoUrl: string | null = postInput.photoUrl ?? null;
+        if (postInput.photoUrl && postInput.photoUrl.startsWith('data:')) {
+          try {
+            const url = await uploadPostPhotoDataUrl(authUserId, postInput.photoUrl);
+            if (url) uploadedPhotoUrl = url;
+          } catch {
+            uploadedPhotoUrl = null;
+          }
+        }
+
+        const { error: postErr } = await client.from('posts').insert({
           type: postInput.type,
           author_id: authUserId,
           body: postInput.body,
@@ -644,29 +659,34 @@ export const TeeBoxProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           tagged_partner_ids: postInput.taggedPartnerIds ?? [],
           played_together_verified: Boolean(postInput.playedTogetherVerified),
           round_score: postInput.roundScore ?? null,
+          photo_url: uploadedPhotoUrl,
           photo_theme: postInput.photoTheme ?? null,
           photo_caption: postInput.photoCaption ?? null,
           instagram_meta: postInput.instagram ?? null,
           article_meta: postInput.article ?? null,
           milestone_meta: postInput.milestone ?? null,
-        })
-        .then(() => {
-          if (postInput.clubId && postInput.courseId) {
-            supabase
-              ?.from('courses_played')
-              .upsert(
-                {
-                  user_id: authUserId,
-                  club_id: postInput.clubId,
-                  course_id: postInput.courseId,
-                  last_played_date: new Date().toISOString().slice(0, 10),
-                  times_played: 1,
-                },
-                { onConflict: 'user_id,course_id' }
-              )
-              .then(() => undefined);
-          }
         });
+
+        if (postErr) {
+          showToast(`Could not save post: ${postErr.message}`, 'info');
+          return;
+        }
+
+        if (postInput.clubId && postInput.courseId) {
+          await client.from('courses_played').upsert(
+            {
+              user_id: authUserId,
+              club_id: postInput.clubId,
+              course_id: postInput.courseId,
+              last_played_date: new Date().toISOString().slice(0, 10),
+              times_played: 1,
+            },
+            { onConflict: 'user_id,course_id' }
+          );
+        }
+
+        await refreshLiveState();
+      })().catch(() => undefined);
     }
 
     if (postInput.type === 'round_checkin' && postInput.courseId) {

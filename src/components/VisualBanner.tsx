@@ -119,6 +119,32 @@ export const CourseVisualCard: React.FC<{
   );
 };
 
+const DEMO_IG_SHORTCODES = new Set([
+  'C9SandbeltWedge84',
+  'C9MorningtonLinks18',
+  'C9SandyGoldenHour',
+  'C9SandbeltFlightDrill',
+  'C9ThirteenthBeachDunes',
+  'C9StAndrews12thIron',
+]);
+
+function parseInstagramEmbedUrl(rawUrl: string): string | null {
+  try {
+    const clean = rawUrl.trim();
+    const match = clean.match(
+      /instagram\.com\/(?:[^/]+\/)?(p|reel|reels|tv)\/([A-Za-z0-9_-]+)/i
+    );
+    if (!match) return null;
+    const rawKind = match[1].toLowerCase();
+    const shortcode = match[2];
+    if (DEMO_IG_SHORTCODES.has(shortcode)) return null;
+    const kind = rawKind === 'reels' ? 'reel' : rawKind;
+    return `https://www.instagram.com/${kind}/${shortcode}/embed/`;
+  } catch {
+    return null;
+  }
+}
+
 export const InstagramEmbedCard: React.FC<{
   url: string;
   handle: string;
@@ -128,6 +154,7 @@ export const InstagramEmbedCard: React.FC<{
   duration?: string;
   likesHint?: string;
   courseLabel?: string;
+  customPhotoUrl?: string;
 }> = ({
   url,
   handle,
@@ -137,8 +164,10 @@ export const InstagramEmbedCard: React.FC<{
   duration,
   likesHint,
   courseLabel,
+  customPhotoUrl,
 }) => {
   const palette = THEME_STYLES[thumbnailTheme];
+  const liveEmbedUrl = parseInstagramEmbedUrl(url);
 
   return (
     <div className="overflow-hidden rounded-xl border border-[#E2E8E4] bg-white shadow-xs">
@@ -166,73 +195,114 @@ export const InstagramEmbedCard: React.FC<{
         </a>
       </div>
 
-      {/* Media stage */}
-      <div className={`relative bg-gradient-to-br ${palette.bg}`}>
-        <svg
-          viewBox="0 0 640 260"
-          className="h-48 w-full object-cover sm:h-56"
-          preserveAspectRatio="xMidYMid slice"
-          aria-hidden="true"
-        >
-          <circle cx="115" cy="64" r="42" fill={palette.sun} fillOpacity="0.22" />
-          <circle cx="115" cy="64" r="22" fill={palette.sun} fillOpacity="0.65" />
-          {/* Swing arc overlay for reels */}
-          {isReel && (
-            <path
-              d="M 245 210 C 220 95, 365 45, 445 128"
-              fill="none"
-              stroke="#D4A359"
-              strokeWidth="3.5"
-              strokeDasharray="7 7"
-              strokeOpacity="0.85"
-            />
-          )}
-          <path
-            d="M0 185 Q 190 135 380 172 T 640 156 L 640 260 L 0 260 Z"
-            fill={palette.hill1}
+      {/* 1. User-uploaded custom photo cover (works even for Private IG accounts!) */}
+      {customPhotoUrl ? (
+        <div className="relative bg-black/5">
+          <img
+            src={customPhotoUrl}
+            alt={courseLabel || `Instagram post by @${handle}`}
+            className="max-h-[420px] w-full object-cover"
           />
-          <ellipse cx="475" cy="195" rx="74" ry="18" fill={palette.bunker} fillOpacity="0.85" />
-          <path
-            d="M0 212 Q 220 184 440 214 T 640 198 L 640 260 L 0 260 Z"
-            fill={palette.hill2}
-          />
-        </svg>
-
-        {isReel && (
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Play Instagram Reel"
-            className="absolute inset-0 flex items-center justify-center group"
-          >
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-black/55 text-white ring-2 ring-white/80 backdrop-blur-xs transition-transform group-hover:scale-105">
-              <Play className="ml-0.5 h-6 w-6 fill-white" />
+          {courseLabel && (
+            <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/75 via-black/30 to-transparent px-3.5 py-2.5 text-white">
+              <span className="inline-flex items-center gap-1 truncate text-xs font-medium text-white/95">
+                <Flag className="h-3.5 w-3.5 shrink-0 text-[#D4A359]" />
+                <span className="truncate">{courseLabel}</span>
+              </span>
+              <span className="text-[11px] font-medium text-white/85">Shared from IG</span>
             </div>
-          </a>
-        )}
+          )}
+        </div>
+      ) : liveEmbedUrl ? (
+        /* 2. Real Official Instagram Embed (Public IG Posts & Reels!) */
+        <div className="bg-white">
+          <iframe
+            src={liveEmbedUrl}
+            title={`Instagram post by @${handle}`}
+            className="h-[460px] w-full border-0"
+            allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+            loading="lazy"
+          />
+          {courseLabel && (
+            <div className="flex items-center justify-between border-t border-[#F0F3F1] bg-[#FAFBF9] px-3.5 py-2 text-xs text-[#164234]">
+              <span className="inline-flex items-center gap-1.5 font-semibold">
+                <Flag className="h-3.5 w-3.5 text-[#D4A359]" />
+                {courseLabel}
+              </span>
+              <span className="text-[10px] text-[#5A6B6E]">
+                Private IG accounts require “View on Instagram”
+              </span>
+            </div>
+          )}
+        </div>
+      ) : (
+        /* 3. Stylized Demo Card for Sample IG URLs */
+        <div className={`relative bg-gradient-to-br ${palette.bg}`}>
+          <svg
+            viewBox="0 0 640 260"
+            className="h-48 w-full object-cover sm:h-56"
+            preserveAspectRatio="xMidYMid slice"
+            aria-hidden="true"
+          >
+            <circle cx="115" cy="64" r="42" fill={palette.sun} fillOpacity="0.22" />
+            <circle cx="115" cy="64" r="22" fill={palette.sun} fillOpacity="0.65" />
+            {isReel && (
+              <path
+                d="M 245 210 C 220 95, 365 45, 445 128"
+                fill="none"
+                stroke="#D4A359"
+                strokeWidth="3.5"
+                strokeDasharray="7 7"
+                strokeOpacity="0.85"
+              />
+            )}
+            <path
+              d="M0 185 Q 190 135 380 172 T 640 156 L 640 260 L 0 260 Z"
+              fill={palette.hill1}
+            />
+            <ellipse cx="475" cy="195" rx="74" ry="18" fill={palette.bunker} fillOpacity="0.85" />
+            <path
+              d="M0 212 Q 220 184 440 214 T 640 198 L 640 260 L 0 260 Z"
+              fill={palette.hill2}
+            />
+          </svg>
 
-        <div className="absolute top-3 left-3 flex items-center gap-1.5">
-          <span className="rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase backdrop-blur-xs">
-            {isReel ? 'Instagram Reel' : 'Instagram Photo'}
-          </span>
-          {duration && (
-            <span className="font-mono-num rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
-              {duration}
+          {isReel && (
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Play Instagram Reel"
+              className="absolute inset-0 flex items-center justify-center group"
+            >
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-black/55 text-white ring-2 ring-white/80 backdrop-blur-xs transition-transform group-hover:scale-105">
+                <Play className="ml-0.5 h-6 w-6 fill-white" />
+              </div>
+            </a>
+          )}
+
+          <div className="absolute top-3 left-3 flex items-center gap-1.5">
+            <span className="rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase backdrop-blur-xs">
+              {isReel ? 'Instagram Reel' : 'Instagram Photo'}
             </span>
-          )}
-        </div>
+            {duration && (
+              <span className="font-mono-num rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
+                {duration}
+              </span>
+            )}
+          </div>
 
-        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/75 via-black/30 to-transparent px-3.5 py-2.5 text-white">
-          <span className="inline-flex items-center gap-1 truncate text-xs font-medium text-white/95">
-            <Flag className="h-3.5 w-3.5 shrink-0 text-[#D4A359]" />
-            <span className="truncate">{courseLabel || palette.label}</span>
-          </span>
-          {likesHint && (
-            <span className="shrink-0 text-[11px] font-medium text-white/80">{likesHint}</span>
-          )}
+          <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/75 via-black/30 to-transparent px-3.5 py-2.5 text-white">
+            <span className="inline-flex items-center gap-1 truncate text-xs font-medium text-white/95">
+              <Flag className="h-3.5 w-3.5 shrink-0 text-[#D4A359]" />
+              <span className="truncate">{courseLabel || palette.label}</span>
+            </span>
+            {likesHint && (
+              <span className="shrink-0 text-[11px] font-medium text-white/80">{likesHint}</span>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

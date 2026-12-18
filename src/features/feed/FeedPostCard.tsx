@@ -177,20 +177,51 @@ export const FeedPostCard: React.FC<{ post: FeedPost; compact?: boolean }> = ({
             duration={post.instagram.duration}
             likesHint={post.instagram.likesHint}
             courseLabel={courseLabel}
+            customPhotoUrl={post.photoUrl}
           />
         </div>
       )}
 
-      {(post.type === 'round_checkin' || post.type === 'club_notice') && post.photoTheme && (
-        <div className="mt-3">
-          <CourseVisualCard
-            theme={post.photoTheme}
-            caption={post.photoCaption}
-            courseLabel={courseLabel}
-            scoreBadge={post.roundScore}
+      {post.type !== 'instagram' && post.photoUrl && (
+        <div className="relative mt-3 overflow-hidden rounded-xl border border-[#E2E8E4] bg-[#F7F8F6]">
+          <img
+            src={post.photoUrl}
+            alt={post.photoCaption || courseLabel || 'Golf photo'}
+            className="max-h-[440px] w-full object-cover"
+            loading="lazy"
           />
+          {(courseLabel || post.roundScore) && (
+            <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-3.5 text-white">
+              <div className="min-w-0">
+                {courseLabel && (
+                  <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#F2D399]">
+                    <Flag className="h-3 w-3" />
+                    <span className="truncate">{courseLabel}</span>
+                  </div>
+                )}
+              </div>
+              {post.roundScore && (
+                <span className="font-mono-num shrink-0 rounded-lg bg-white/15 px-2.5 py-1 text-xs font-bold text-white backdrop-blur-xs ring-1 ring-white/25">
+                  {post.roundScore}
+                </span>
+              )}
+            </div>
+          )}
         </div>
       )}
+
+      {(post.type === 'round_checkin' || post.type === 'club_notice') &&
+        !post.photoUrl &&
+        post.photoTheme && (
+          <div className="mt-3">
+            <CourseVisualCard
+              theme={post.photoTheme}
+              caption={post.photoCaption}
+              courseLabel={courseLabel}
+              scoreBadge={post.roundScore}
+            />
+          </div>
+        )}
 
       {post.type === 'article' && post.article && (
         <a

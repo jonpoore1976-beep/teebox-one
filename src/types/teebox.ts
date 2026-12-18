@@ -140,6 +140,7 @@ export interface FeedPost {
   taggedPartnerIds?: string[];
   playedTogetherVerified?: boolean;
   roundScore?: string;
+  photoUrl?: string;
   photoTheme?: 'sandbelt' | 'links' | 'sunrise' | 'academy' | 'peninsula' | 'clubhouse';
   photoCaption?: string;
   instagram?: {
