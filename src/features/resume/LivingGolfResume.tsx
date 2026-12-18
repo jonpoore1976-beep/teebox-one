@@ -415,7 +415,7 @@ export const LivingGolfResume: React.FC<LivingGolfResumeProps> = ({
             </div>
             <p className="mt-1 text-sm text-[#5A6B6E]">{user.headline}</p>
 
-            {/* Home Club, Instagram, Privacy */}
+            {/* Home Club, Privacy & GolfLink ID */}
             <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
               {homeClub && (
                 <button
@@ -429,17 +429,6 @@ export const LivingGolfResume: React.FC<LivingGolfResumeProps> = ({
                     <CheckCircle2 className="h-3.5 w-3.5 text-[#D4A359]" />
                   )}
                 </button>
-              )}
-
-              {user.instagramHandle && (
-                <a
-                  href={`https://www.instagram.com/${user.instagramHandle}/`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF5F8] px-3 py-1 font-semibold text-[#8A2D5D] ring-1 ring-[#DD2A7B]/25 hover:bg-[#F5E8F0]"
-                >
-                  <Camera className="h-3.5 w-3.5 text-[#DD2A7B]" />@{user.instagramHandle}
-                </a>
               )}
 
               <span className="inline-flex items-center gap-1 rounded-full bg-[#F7F8F6] px-2.5 py-1 font-medium text-[#5A6B6E] ring-1 ring-[#E2E8E4]">
@@ -727,7 +716,7 @@ export const LivingGolfResume: React.FC<LivingGolfResumeProps> = ({
             onRequestMissing={() => setMissingModalOpen(true)}
           />
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#1E292B]">
                 GA Handicap Index
@@ -739,18 +728,6 @@ export const LivingGolfResume: React.FC<LivingGolfResumeProps> = ({
                 onChange={(e) => setEditHandicap(e.target.value)}
                 placeholder="8.4"
                 className="font-mono-num w-full rounded-xl border border-[#E2E8E4] px-3 py-2 text-sm focus:border-[#164234] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-[#1E292B]">
-                Instagram Handle
-              </label>
-              <input
-                type="text"
-                value={editIg}
-                onChange={(e) => setEditIg(e.target.value)}
-                placeholder="Enter your Instagram handle (without @)"
-                className="w-full rounded-xl border border-[#E2E8E4] px-3 py-2 text-sm focus:border-[#164234] focus:outline-none"
               />
             </div>
             <div>
@@ -1451,18 +1428,18 @@ export const LivingGolfResume: React.FC<LivingGolfResumeProps> = ({
         </div>
       </section>
 
-      {/* 5. FEATURED & PINNED MEDIA */}
+      {/* 5. FEATURED & PINNED POSTS */}
       <section className="space-y-3">
         <div className="flex items-center gap-2 px-1">
           <Bookmark className="h-4 w-4 text-[#D4A359]" />
           <h3 className="text-sm font-extrabold text-[#1E292B]">
-            Featured & Pinned Media (Rounds, Articles & IG Clips)
+            Featured & Pinned Posts (Rounds, Articles & Milestones)
           </h3>
         </div>
         {pinnedPosts.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#CFD9D3] bg-white p-6 text-center text-xs text-[#5A6B6E]">
-            Pin any round recap, shared article, or Instagram Reel from the Clubhouse Feed to
-            showcase it on your Living Golf Resume.
+            Pin any round recap, shared article, or milestone from the Clubhouse Feed to showcase it
+            on your Living Golf Resume.
           </div>
         ) : (
           <div className="space-y-3">

@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { Avatar, RoleBadge } from '../../components/Avatar';
 import { formatHandicap, formatRelativeTime } from '../../components/formatTime';
-import { CourseVisualCard, InstagramEmbedCard } from '../../components/VisualBanner';
+import { CourseVisualCard } from '../../components/VisualBanner';
 import { findClubById, formatCourseFullName } from '../../data/victorianClubs';
 import { useTeeBox } from '../../store/TeeBoxContext';
 import type { FeedPost } from '../../types/teebox';
@@ -165,24 +165,8 @@ export const FeedPostCard: React.FC<{ post: FeedPost; compact?: boolean }> = ({
         </div>
       )}
 
-      {/* Rich Media Cards by Type */}
-      {post.type === 'instagram' && post.instagram && (
-        <div className="mt-3">
-          <InstagramEmbedCard
-            url={post.instagram.url}
-            handle={post.instagram.handle}
-            category={post.instagram.category}
-            isReel={post.instagram.isReel}
-            thumbnailTheme={post.instagram.thumbnailTheme}
-            duration={post.instagram.duration}
-            likesHint={post.instagram.likesHint}
-            courseLabel={courseLabel}
-            customPhotoUrl={post.photoUrl}
-          />
-        </div>
-      )}
-
-      {post.type !== 'instagram' && post.photoUrl && (
+      {/* Uploaded Photo (Rounds, Reports, Articles, Milestones) */}
+      {post.photoUrl && (
         <div className="relative mt-3 overflow-hidden rounded-xl border border-[#E2E8E4] bg-[#F7F8F6]">
           <img
             src={post.photoUrl}

@@ -29,7 +29,7 @@ import type {
   VictorianRegion,
 } from '../types/teebox';
 
-const STORAGE_KEY = 'teebox_vic_pilot_state_v3';
+const STORAGE_KEY = 'teebox_vic_pilot_state_v4';
 
 export interface SecondDegreeSuggestion {
   user: UserProfile;
@@ -691,8 +691,6 @@ export const TeeBoxProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     if (postInput.type === 'round_checkin' && postInput.courseId) {
       showToast('Round posted & course auto-logged to your Living Golf Resume!', 'success');
-    } else if (postInput.type === 'instagram') {
-      showToast('Instagram post shared to Clubhouse Feed!', 'gold');
     } else {
       showToast('Published to Clubhouse Feed!', 'success');
     }

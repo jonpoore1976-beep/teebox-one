@@ -88,8 +88,8 @@ export const ClubhouseFeed: React.FC = () => {
         <div className="rounded-2xl border border-dashed border-[#CFD9D3] bg-white p-8 text-center">
           <p className="text-sm font-bold text-[#1E292B]">Your Clubhouse Feed is quiet here</p>
           <p className="mt-1 text-xs text-[#5A6B6E]">
-            Log a Victorian round check-in, share an Instagram swing Reel above, or switch feed
-            filters to see more activity.
+            Log a Victorian round check-in, share a course photo above, or switch feed filters to
+            see more activity.
           </p>
         </div>
       ) : (
