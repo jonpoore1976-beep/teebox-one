@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Avatar, RoleBadge } from './components/Avatar';
 import { formatHandicap } from './components/formatTime';
+import { InstallAppBanner } from './components/InstallAppBanner';
 import { findClubById } from './data/victorianClubs';
 import { AuthGate } from './features/auth/AuthGate';
 import { QrConnectTab } from './features/connect/QrConnectTab';
@@ -312,6 +313,9 @@ const TeeBoxShell: React.FC = () => {
           </div>
         </nav>
       </header>
+
+      {/* Mobile Add-to-Home-Screen Prompt (Auto-hides once installed) */}
+      <InstallAppBanner />
 
       {/* 3-COLUMN LINKEDIN-STYLE RESPONSIVE WORKSPACE */}
       <main className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-3 pt-4 sm:px-6 lg:grid-cols-12">

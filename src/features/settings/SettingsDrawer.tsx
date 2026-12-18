@@ -8,10 +8,12 @@ import {
   RotateCcw,
   Settings,
   ShieldCheck,
+  Smartphone,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
+import { InstallGuideModal } from '../../components/InstallAppBanner';
 import { useTeeBox } from '../../store/TeeBoxContext';
 
 const SAMPLE_CSV = `name,region,suburb,postcode,access_type,courses
@@ -66,6 +68,7 @@ export const SettingsDrawer: React.FC = () => {
   } | null>(null);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [confirmDeleteAccountOpen, setConfirmDeleteAccountOpen] = useState(false);
+  const [installGuideOpen, setInstallGuideOpen] = useState(false);
 
   if (!settingsOpen) return null;
 
@@ -195,6 +198,15 @@ export const SettingsDrawer: React.FC = () => {
                 <LogOut className="h-4 w-4" />
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => setInstallGuideOpen(true)}
+              className="flex w-full items-center justify-between rounded-xl border border-[#D4A359]/50 bg-[#FBF6EC] px-3.5 py-2.5 text-left text-xs font-bold text-[#164234] hover:bg-[#F3E5C5]"
+            >
+              <span>Add TeeBox App to Home Screen</span>
+              <Smartphone className="h-4 w-4 text-[#D4A359]" />
+            </button>
           </section>
 
           {/* 1. Bulk Import Victorian Clubs (JSON/CSV) */}
@@ -411,6 +423,10 @@ export const SettingsDrawer: React.FC = () => {
           </div>
         </div>
       )}
+      <InstallGuideModal
+        open={installGuideOpen}
+        onClose={() => setInstallGuideOpen(false)}
+      />
     </div>
   );
 };

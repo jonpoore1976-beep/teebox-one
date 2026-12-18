@@ -1,9 +1,14 @@
-const CACHE_NAME = 'teebox-v1';
+const CACHE_NAME = 'teebox-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(['/', '/manifest.webmanifest', '/icon.svg'])).catch(() => undefined)
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        cache.addAll(['/', '/manifest.webmanifest', '/icon.svg', '/apple-touch-icon.png', '/icon-192.png'])
+      )
+      .catch(() => undefined)
   );
 });
 
