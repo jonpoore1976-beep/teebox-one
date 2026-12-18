@@ -141,7 +141,7 @@ const TeeBoxShell: React.FC = () => {
   }
 
   return (
-    <div className="min-h-dvh bg-[#F7F8F6] pb-24 lg:pb-10">
+    <div className="min-h-dvh bg-[#F7F8F6] pb-16 lg:pb-10">
       {/* TOP UTILITY BAR: DEMO SANDBOX ROLE SWITCHER (Hidden in Live Production Mode) */}
       {appMode === 'sandbox' && (
         <div className="bg-[#0F2E24] text-white">
@@ -276,6 +276,41 @@ const TeeBoxShell: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {/* MOBILE STICKY 4-TAB NAVIGATION BAR (Sits cleanly below brand header on phones) */}
+        <nav
+          aria-label="Mobile Navigation"
+          className="border-t border-[#F0F3F1] bg-white px-2 py-1.5 lg:hidden"
+        >
+          <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
+            {NAV_TABS.map((tab) => {
+              const active = activeTab === tab.id && !selectedProfileId;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => handleNavClick(tab.id)}
+                  className={`relative flex flex-col items-center justify-center rounded-xl py-1.5 text-[11px] font-bold transition-colors ${
+                    active ? 'bg-[#EDF4F1] text-[#164234]' : 'text-[#5A6B6E]'
+                  }`}
+                >
+                  {active && (
+                    <span className="absolute bottom-0 h-0.5 w-8 rounded-full bg-[#D4A359]" />
+                  )}
+                  <span className={`relative ${active ? 'text-[#164234]' : 'text-[#5A6B6E]'}`}>
+                    {tab.id === 'groups' ? <MessageSquare className="h-4.5 w-4.5" /> : tab.icon}
+                    {tab.id === 'connect' && incomingConnectionRequests.length > 0 && (
+                      <span className="font-mono-num absolute -top-1 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D4A359] px-1 text-[9px] font-extrabold text-[#164234]">
+                        {incomingConnectionRequests.length}
+                      </span>
+                    )}
+                  </span>
+                  <span className="mt-0.5 truncate">{tab.shortLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
       </header>
 
       {/* 3-COLUMN LINKEDIN-STYLE RESPONSIVE WORKSPACE */}
@@ -616,41 +651,6 @@ const TeeBoxShell: React.FC = () => {
         </aside>
       </main>
 
-      {/* MOBILE BOTTOM 4-TAB NAVIGATION BAR (One-Handed 19th-Hole Core) */}
-      <nav
-        aria-label="Mobile Navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E2E8E4] bg-white/98 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_18px_rgba(22,66,52,0.06)] backdrop-blur-md lg:hidden"
-      >
-        <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
-          {NAV_TABS.map((tab) => {
-            const active = activeTab === tab.id && !selectedProfileId;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => handleNavClick(tab.id)}
-                className={`relative flex flex-col items-center justify-center rounded-xl py-1.5 text-[11px] font-bold transition-colors ${
-                  active ? 'bg-[#EDF4F1] text-[#164234]' : 'text-[#5A6B6E]'
-                }`}
-              >
-                {active && (
-                  <span className="absolute top-0 h-0.5 w-8 rounded-full bg-[#D4A359]" />
-                )}
-                <span className={`relative ${active ? 'text-[#164234]' : 'text-[#5A6B6E]'}`}>
-                  {tab.id === 'groups' ? <MessageSquare className="h-5 w-5" /> : tab.icon}
-                  {tab.id === 'connect' && incomingConnectionRequests.length > 0 && (
-                    <span className="font-mono-num absolute -top-1 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D4A359] px-1 text-[9px] font-extrabold text-[#164234]">
-                      {incomingConnectionRequests.length}
-                    </span>
-                  )}
-                </span>
-                <span className="mt-0.5 truncate">{tab.shortLabel}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-
       {/* Settings Drawer */}
       <SettingsDrawer />
 
@@ -658,7 +658,7 @@ const TeeBoxShell: React.FC = () => {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 lg:bottom-6"
+          className="fixed bottom-16 left-1/2 z-50 -translate-x-1/2 lg:bottom-6"
         >
           <div
             className={`flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold shadow-xl ring-1 ${
