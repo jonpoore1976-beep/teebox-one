@@ -54,6 +54,7 @@ const TeeBoxShell: React.FC = () => {
     authPhase,
     authEmail,
     authUserId,
+    pendingQrHandle,
     enterSandboxMode,
     exitSandboxToLive,
     refreshLiveState,
@@ -119,6 +120,14 @@ const TeeBoxShell: React.FC = () => {
     setActiveTab(tab);
   };
 
+  React.useEffect(() => {
+    if (authPhase === 'ready' && pendingQrHandle) {
+      setSelectedProfileId(null);
+      setConnectSubTab('qr');
+      setActiveTab('connect');
+    }
+  }, [authPhase, pendingQrHandle, setActiveTab, setConnectSubTab, setSelectedProfileId]);
+
   if (appMode === 'live' && authPhase === 'loading') {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-[#F7F8F6] text-sm font-bold text-[#164234]">
@@ -133,6 +142,7 @@ const TeeBoxShell: React.FC = () => {
         mode={authPhase}
         signedInEmail={authEmail}
         signedInUserId={authUserId}
+        pendingQrHandle={pendingQrHandle}
         availableClubs={state.clubs}
         onEnterSandbox={enterSandboxMode}
         onOnboardingComplete={refreshLiveState}

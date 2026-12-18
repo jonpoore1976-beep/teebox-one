@@ -30,6 +30,29 @@ import type {
 } from '../types/teebox';
 
 const STORAGE_KEY = 'teebox_vic_pilot_state_v4';
+const PENDING_QR_HANDLE_KEY = 'teebox_pending_qr_handle';
+
+function extractInitialQrHandle(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const pathMatch = window.location.pathname.match(/^\/connect\/@?([a-z0-9._-]+)\/?$/i);
+    if (pathMatch?.[1]) {
+      const h = pathMatch[1].toLowerCase();
+      sessionStorage.setItem(PENDING_QR_HANDLE_KEY, h);
+      return h;
+    }
+    const params = new URLSearchParams(window.location.search);
+    const qHandle = params.get('connect');
+    if (qHandle) {
+      const h = qHandle.replace(/^@/, '').toLowerCase();
+      sessionStorage.setItem(PENDING_QR_HANDLE_KEY, h);
+      return h;
+    }
+    return sessionStorage.getItem(PENDING_QR_HANDLE_KEY);
+  } catch {
+    return null;
+  }
+}
 
 export interface SecondDegreeSuggestion {
   user: UserProfile;
@@ -57,6 +80,8 @@ interface TeeBoxContextValue {
   authPhase: AuthPhase;
   authEmail?: string;
   authUserId?: string;
+  pendingQrHandle: string | null;
+  clearPendingQrHandle: () => void;
   enterSandboxMode: () => void;
   exitSandboxToLive: () => void;
   refreshLiveState: () => Promise<void>;
@@ -260,6 +285,21 @@ export const TeeBoxProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   );
   const [authEmail, setAuthEmail] = useState<string | undefined>(undefined);
   const [authUserId, setAuthUserId] = useState<string | undefined>(undefined);
+  const [pendingQrHandle, setPendingQrHandle] = useState<string | null>(() =>
+    extractInitialQrHandle()
+  );
+
+  const clearPendingQrHandle = useCallback(() => {
+    setPendingQrHandle(null);
+    try {
+      sessionStorage.removeItem(PENDING_QR_HANDLE_KEY);
+      if (window.location.pathname.startsWith('/connect/')) {
+        window.history.replaceState({}, '', '/');
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const [state, setState] = useState<TeeBoxState>(loadInitialState);
   const [activeTab, setActiveTab] = useState<MainTab>('clubhouse');
@@ -1175,6 +1215,30 @@ export const TeeBoxProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     const partner = getUserById(partnerUserId);
     showToast(`18th-Green QR Connected with ${partner?.name ?? 'playing partner'}!`, 'gold');
+
+    if (appMode === 'live' && supabase && authUserId) {
+      const client = supabase;
+      (async () => {
+        const { error } = await client.rpc('connect_via_qr', {
+          p_partner_id: partnerUserId,
+          p_club_id: clubId,
+          p_course_id: courseId,
+          p_endorsements: endorsementLabels,
+          p_intro_message: introMessage.trim() || null,
+        });
+        if (error) {
+          // Graceful fallback if 003_qr_connect_rpc.sql hasn't been executed yet
+          await client.from('connection_requests').insert({
+            from_user_id: authUserId,
+            to_user_id: partnerUserId,
+            note: introMessage.trim() || 'Scanned your 18th-Green QR card!',
+            course_id: courseId || null,
+            status: 'pending',
+          });
+        }
+        await refreshLiveState();
+      })().catch(() => undefined);
+    }
   };
 
   const getConnectionStatus = (targetUserId: string): ConnectionRelationStatus => {
@@ -1973,6 +2037,8 @@ export const TeeBoxProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         authPhase,
         authEmail,
         authUserId,
+        pendingQrHandle,
+        clearPendingQrHandle,
         enterSandboxMode,
         exitSandboxToLive,
         refreshLiveState,

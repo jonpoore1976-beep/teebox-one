@@ -22,6 +22,7 @@ interface AuthGateProps {
   mode: 'signin' | 'onboarding';
   signedInEmail?: string;
   signedInUserId?: string;
+  pendingQrHandle?: string | null;
   availableClubs?: Club[];
   onEnterSandbox: () => void;
   onOnboardingComplete: () => Promise<void>;
@@ -32,6 +33,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   mode,
   signedInEmail,
   signedInUserId,
+  pendingQrHandle,
   availableClubs,
   onEnterSandbox,
   onOnboardingComplete,
@@ -204,6 +206,12 @@ export const AuthGate: React.FC<AuthGateProps> = ({
           <p className="text-sm font-semibold text-[#5A6B6E]">
             Your Virtual Clubhouse · <span className="text-[#164234]">teebox.one</span>
           </p>
+          {pendingQrHandle && (
+            <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#D4A359]/60 bg-[#FBF6EC] px-3.5 py-1.5 text-xs font-bold text-[#164234]">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#D4A359]" />
+              18th-Green QR scanned for @{pendingQrHandle} — sign in to connect!
+            </div>
+          )}
         </div>
 
         {/* SIGN-IN CARD */}

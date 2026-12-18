@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Building2,
   Calendar,
@@ -35,6 +35,9 @@ import { ClubHubDetail } from './ClubHubDetail';
 
 export const QrConnectTab: React.FC = () => {
   const {
+    appMode,
+    pendingQrHandle,
+    clearPendingQrHandle,
     state,
     activeUser,
     getUserById,
@@ -117,6 +120,22 @@ export const QrConnectTab: React.FC = () => {
 
   const activeScanPartner =
     state.users.find((u) => u.id === scanPartnerId) ?? scannableCandidates[0];
+
+  // Auto-open the 18th-Green Connect modal when arriving via a real scanned QR URL (/connect/@handle)!
+  useEffect(() => {
+    if (!pendingQrHandle) return;
+    const match = state.users.find(
+      (u) => u.handle.toLowerCase() === pendingQrHandle.toLowerCase()
+    );
+    if (match && match.id !== activeUser.id) {
+      setScanPartnerId(match.id);
+      setScanModalOpen(true);
+      clearPendingQrHandle();
+    } else if (match && match.id === activeUser.id) {
+      showToast('That’s your own 18th-Green QR card!', 'info');
+      clearPendingQrHandle();
+    }
+  }, [pendingQrHandle, state.users, activeUser.id, clearPendingQrHandle, showToast]);
 
   const homeClub = findClubById(state.clubs, activeUser.homeClubId);
   const selectedClub = useMemo(
@@ -359,22 +378,39 @@ export const QrConnectTab: React.FC = () => {
               </div>
 
               <div className="mt-5 grid w-full max-w-sm grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={openScanModal}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#164234] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#1F5947]"
-                >
-                  <ScanLine className="h-4 w-4 text-[#D4A359]" />
-                  Simulate 18th-Green Scan
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCopyInvite}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#E2E8E4] bg-[#F7F8F6] px-4 py-2.5 text-xs font-bold text-[#1E292B] transition-colors hover:border-[#164234]/40 hover:bg-[#EDF4F1]"
-                >
-                  <Copy className="h-4 w-4 text-[#164234]" />
-                  Copy Invite Link
-                </button>
+                {appMode === 'sandbox' ? (
+                  <button
+                    type="button"
+                    onClick={openScanModal}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#164234] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#1F5947]"
+                  >
+                    <ScanLine className="h-4 w-4 text-[#D4A359]" />
+                    Simulate 18th-Green Scan
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleCopyInvite}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#164234] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#1F5947]"
+                  >
+                    <Copy className="h-4 w-4 text-[#D4A359]" />
+                    Copy QR Invite Link
+                  </button>
+                )}
+                {appMode === 'sandbox' ? (
+                  <button
+                    type="button"
+                    onClick={handleCopyInvite}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#E2E8E4] bg-[#F7F8F6] px-4 py-2.5 text-xs font-bold text-[#1E292B] transition-colors hover:border-[#164234]/40 hover:bg-[#EDF4F1]"
+                  >
+                    <Copy className="h-4 w-4 text-[#164234]" />
+                    Copy Invite Link
+                  </button>
+                ) : (
+                  <div className="flex items-center justify-center rounded-xl border border-[#E2E8E4] bg-[#F7F8F6] px-3 py-2 text-center text-[11px] font-semibold text-[#5A6B6E]">
+                    Point any phone camera at this QR code to connect
+                  </div>
+                )}
               </div>
             </div>
           </section>
