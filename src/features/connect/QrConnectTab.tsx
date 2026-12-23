@@ -108,20 +108,29 @@ export const QrConnectTab: React.FC = () => {
   }, [state.users, activeUser]);
 
   const [scanPartnerId, setScanPartnerId] = useState<string>('');
-  const [scanClubId, setScanClubId] = useState(activeUser.homeClubId || 'sandhurst-club');
+  const [includeRoundToday, setIncludeRoundToday] = useState(false);
+  const [scanClubId, setScanClubId] = useState(activeUser.homeClubId || '');
   const [scanCourseId, setScanCourseId] = useState(() => {
-    const club = findClubById(state.clubs, activeUser.homeClubId || 'sandhurst-club');
+    const club = findClubById(state.clubs, activeUser.homeClubId);
     return club?.courses[0]?.id ?? '';
   });
   const [scanEndorsements, setScanEndorsements] = useState<string[]>(['Great Playing Partner']);
   const [scanMessage, setScanMessage] = useState(
-    'Great round out there today! Awesome to stay connected on TeeBox — let’s lock in another walk soon.'
+    'Great meeting you! Awesome to stay connected on TeeBox — let’s lock in a round soon.'
+  );
+
+  const discoverableGolfers = useMemo(
+    () =>
+      state.users
+        .filter((u) => u.id !== activeUser.id && !activeUser.connections.includes(u.id))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [state.users, activeUser.id, activeUser.connections]
   );
 
   const activeScanPartner =
     state.users.find((u) => u.id === scanPartnerId) ?? scannableCandidates[0];
 
-  // Auto-open the 18th-Green Connect modal when arriving via a real scanned QR URL (/connect/@handle)!
+  // Auto-open the QR Connect modal when arriving via a real scanned QR URL (/connect/@handle)!
   useEffect(() => {
     if (!pendingQrHandle) return;
     const match = state.users.find(
@@ -129,10 +138,11 @@ export const QrConnectTab: React.FC = () => {
     );
     if (match && match.id !== activeUser.id) {
       setScanPartnerId(match.id);
+      setIncludeRoundToday(false);
       setScanModalOpen(true);
       clearPendingQrHandle();
     } else if (match && match.id === activeUser.id) {
-      showToast('That’s your own 18th-Green QR card!', 'info');
+      showToast('That’s your own TeeBox QR card!', 'info');
       clearPendingQrHandle();
     }
   }, [pendingQrHandle, state.users, activeUser.id, clearPendingQrHandle, showToast]);
@@ -179,16 +189,31 @@ export const QrConnectTab: React.FC = () => {
   const openScanModal = () => {
     const first = scannableCandidates[0];
     setScanPartnerId(first?.id ?? '');
+    setIncludeRoundToday(false);
     setScanModalOpen(true);
+  };
+
+  const handleToggleRoundToday = () => {
+    setIncludeRoundToday((prev) => {
+      const next = !prev;
+      if (next && !scanClubId) {
+        const defaultClubId = activeUser.homeClubId || state.clubs[0]?.id || '';
+        const defaultClub = findClubById(state.clubs, defaultClubId);
+        setScanClubId(defaultClubId);
+        setScanCourseId(defaultClub?.courses[0]?.id ?? '');
+      }
+      return next;
+    });
   };
 
   const handleCompleteQrConnect = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeScanPartner || !scanClubId || !scanCourseId) return;
+    if (!activeScanPartner) return;
+    const loggingRound = includeRoundToday && Boolean(scanClubId && scanCourseId);
     connectViaQr({
       partnerUserId: activeScanPartner.id,
-      clubId: scanClubId,
-      courseId: scanCourseId,
+      clubId: loggingRound ? scanClubId : undefined,
+      courseId: loggingRound ? scanCourseId : undefined,
       endorsementLabels: scanEndorsements,
       introMessage: scanMessage,
     });
@@ -353,11 +378,11 @@ export const QrConnectTab: React.FC = () => {
                 Zero Phone Numbers · Instant Post-Round Handshake
               </span>
               <h2 className="mt-2.5 text-lg font-extrabold tracking-tight">
-                Your 18th-Green TeeBox QR Card
+                Your TeeBox QR Card
               </h2>
               <p className="mt-1 text-xs text-white/80">
-                Scan on the 18th green or at the 19th hole to connect, verify the course played, and
-                keep golf chats off personal SMS.
+                Scan on the 1st tee, 18th green, or in the clubhouse to connect instantly and keep
+                golf chats off personal SMS.
               </p>
             </div>
 
@@ -525,6 +550,20 @@ export const QrConnectTab: React.FC = () => {
             )}
           </section>
 
+          {/* FIND GOLFERS ON TEEBOX (SEARCHABLE DIRECTORY) */}
+          <section className="rounded-2xl border border-[#E2E8E4] bg-white p-5 shadow-xs">
+            <ConnectionsBrowser
+              users={discoverableGolfers}
+              title="Find Golfers on TeeBox"
+              subtitle="Search anyone on TeeBox by name, @handle, or home club to send a connection request."
+              pageSize={6}
+              homeClubIdForFilter={activeUser.homeClubId}
+              showConnectAction
+              showMessageAction={false}
+              emptyMessage="You’re connected with everyone matching that search — share your QR card above to invite more golfers!"
+            />
+          </section>
+
           {/* Searchable, Filterable & Paginated Connections Directory */}
           <section className="rounded-2xl border border-[#E2E8E4] bg-white p-5 shadow-xs">
             <ConnectionsBrowser
@@ -534,7 +573,7 @@ export const QrConnectTab: React.FC = () => {
               pageSize={6}
               homeClubIdForFilter={activeUser.homeClubId}
               showMessageAction
-              emptyMessage="Tap “Simulate 18th-Green Scan” above to connect with a playing partner, or clear your search filter."
+              emptyMessage="Scan a golfer’s QR card or use Find Golfers above to start building your golf network."
             />
           </section>
         </div>
@@ -772,7 +811,7 @@ export const QrConnectTab: React.FC = () => {
               <div className="flex items-center gap-2">
                 <ScanLine className="h-5 w-5 text-[#D4A359]" />
                 <div>
-                  <h3 className="text-sm font-bold">18th-Green QR Scanned!</h3>
+                  <h3 className="text-sm font-bold">TeeBox QR Scanned!</h3>
                   <p className="text-[11px] text-white/80">
                     Connect instantly without swapping personal phone numbers
                   </p>
@@ -802,7 +841,7 @@ export const QrConnectTab: React.FC = () => {
                     <p className="text-[11px] text-[#5A6B6E]">{activeScanPartner.headline}</p>
                   </div>
                 </div>
-                {scannableCandidates.length > 1 && (
+                {appMode === 'sandbox' && scannableCandidates.length > 1 && (
                   <select
                     aria-label="Choose simulated scanned golfer"
                     value={activeScanPartner.id}
@@ -818,17 +857,50 @@ export const QrConnectTab: React.FC = () => {
                 )}
               </div>
 
-              {/* Canonical Course Played Today */}
-              <CanonicalClubPicker
-                selectedClubId={scanClubId}
-                selectedCourseId={scanCourseId}
-                requireCourse
-                label="Course Played Together Today *"
-                onChange={(cId, crId) => {
-                  setScanClubId(cId);
-                  setScanCourseId(crId ?? '');
-                }}
-              />
+              {/* Optional Course Played Today */}
+              <div className="rounded-xl border border-[#E2E8E4] bg-[#F7F8F6] p-3">
+                <button
+                  type="button"
+                  onClick={handleToggleRoundToday}
+                  className="flex w-full items-center justify-between gap-3 text-left"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#1E292B]">
+                      <Flag className="h-3.5 w-3.5 text-[#164234]" />
+                      Log a round played together today (optional)
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-[#5A6B6E]">
+                      Leave off if you met in the clubhouse or before teeing off
+                    </p>
+                  </div>
+                  <span
+                    className={`flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+                      includeRoundToday ? 'bg-[#164234]' : 'bg-[#CFD9D3]'
+                    }`}
+                  >
+                    <span
+                      className={`h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${
+                        includeRoundToday ? 'translate-x-4' : 'translate-x-0'
+                      }`}
+                    />
+                  </span>
+                </button>
+
+                {includeRoundToday && (
+                  <div className="mt-3 border-t border-[#E2E8E4] pt-3">
+                    <CanonicalClubPicker
+                      selectedClubId={scanClubId}
+                      selectedCourseId={scanCourseId}
+                      requireCourse
+                      label="Course Played Together Today"
+                      onChange={(cId, crId) => {
+                        setScanClubId(cId);
+                        setScanCourseId(crId ?? '');
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
 
               {/* Peer Endorsements */}
               <div>
@@ -887,11 +959,11 @@ export const QrConnectTab: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  disabled={!scanClubId || !scanCourseId}
+                  disabled={includeRoundToday && (!scanClubId || !scanCourseId)}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#164234] px-4 py-2 text-xs font-bold text-white hover:bg-[#1F5947] disabled:opacity-45"
                 >
                   <Check className="h-4 w-4 text-[#D4A359]" />
-                  Connect & Log Round
+                  {includeRoundToday ? 'Connect & Log Round' : 'Connect on TeeBox'}
                 </button>
               </div>
             </form>

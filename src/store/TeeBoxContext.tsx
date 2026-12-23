@@ -30,7 +30,34 @@ import type {
 } from '../types/teebox';
 
 const STORAGE_KEY = 'teebox_vic_pilot_state_v4';
-const PENDING_QR_HANDLE_KEY = 'teebox_pending_qr_handle';
+const PENDING_QR_HANDLE_KEY = 'teebox_pending_qr_handle_v2';
+const QR_HANDLE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours across tabs / email magic links
+
+function savePendingQrHandle(handle: string) {
+  try {
+    localStorage.setItem(
+      PENDING_QR_HANDLE_KEY,
+      JSON.stringify({ handle, expiresAt: Date.now() + QR_HANDLE_TTL_MS })
+    );
+  } catch {
+    // ignore
+  }
+}
+
+function readStoredQrHandle(): string | null {
+  try {
+    const raw = localStorage.getItem(PENDING_QR_HANDLE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { handle?: string; expiresAt?: number };
+    if (!parsed?.handle || (parsed.expiresAt && Date.now() > parsed.expiresAt)) {
+      localStorage.removeItem(PENDING_QR_HANDLE_KEY);
+      return null;
+    }
+    return parsed.handle;
+  } catch {
+    return null;
+  }
+}
 
 function extractInitialQrHandle(): string | null {
   if (typeof window === 'undefined') return null;
@@ -38,17 +65,17 @@ function extractInitialQrHandle(): string | null {
     const pathMatch = window.location.pathname.match(/^\/connect\/@?([a-z0-9._-]+)\/?$/i);
     if (pathMatch?.[1]) {
       const h = pathMatch[1].toLowerCase();
-      sessionStorage.setItem(PENDING_QR_HANDLE_KEY, h);
+      savePendingQrHandle(h);
       return h;
     }
     const params = new URLSearchParams(window.location.search);
     const qHandle = params.get('connect');
     if (qHandle) {
       const h = qHandle.replace(/^@/, '').toLowerCase();
-      sessionStorage.setItem(PENDING_QR_HANDLE_KEY, h);
+      savePendingQrHandle(h);
       return h;
     }
-    return sessionStorage.getItem(PENDING_QR_HANDLE_KEY);
+    return readStoredQrHandle();
   } catch {
     return null;
   }
@@ -160,8 +187,8 @@ interface TeeBoxContextValue {
   // QR Connect & Connections
   connectViaQr: (params: {
     partnerUserId: string;
-    clubId: string;
-    courseId: string;
+    clubId?: string;
+    courseId?: string;
     endorsementLabels: string[];
     introMessage: string;
   }) => void;
@@ -292,7 +319,7 @@ export const TeeBoxProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const clearPendingQrHandle = useCallback(() => {
     setPendingQrHandle(null);
     try {
-      sessionStorage.removeItem(PENDING_QR_HANDLE_KEY);
+      localStorage.removeItem(PENDING_QR_HANDLE_KEY);
       if (window.location.pathname.startsWith('/connect/')) {
         window.history.replaceState({}, '', '/');
       }
@@ -1115,31 +1142,37 @@ export const TeeBoxProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const today = new Date().toISOString().slice(0, 10);
     const nowIso = new Date().toISOString();
 
+    const hasCourse = Boolean(clubId && courseId);
+
     setState((prev) => {
       const nextUsers = prev.users.map((u) => {
         if (u.id === activeUser.id) {
           const alreadyConn = u.connections.includes(partnerUserId);
-          const hasCourse = u.coursesPlayed.some((c) => c.courseId === courseId);
+          const alreadyPlayed = hasCourse && u.coursesPlayed.some((c) => c.courseId === courseId);
           return {
             ...u,
             connections: alreadyConn ? u.connections : [partnerUserId, ...u.connections],
-            coursesPlayed: hasCourse
+            coursesPlayed: !hasCourse
+              ? u.coursesPlayed
+              : alreadyPlayed
               ? u.coursesPlayed.map((c) =>
                   c.courseId === courseId
                     ? { ...c, timesPlayed: c.timesPlayed + 1, lastPlayedDate: today }
                     : c
                 )
-              : [{ courseId, clubId, lastPlayedDate: today, timesPlayed: 1 }, ...u.coursesPlayed],
-            playedWith: [
-              {
-                partnerUserId,
-                clubId,
-                courseId,
-                date: today,
-                verifiedVia: 'qr' as const,
-              },
-              ...u.playedWith,
-            ],
+              : [{ courseId: courseId!, clubId: clubId!, lastPlayedDate: today, timesPlayed: 1 }, ...u.coursesPlayed],
+            playedWith: hasCourse
+              ? [
+                  {
+                    partnerUserId,
+                    clubId: clubId!,
+                    courseId: courseId!,
+                    date: today,
+                    verifiedVia: 'qr' as const,
+                  },
+                  ...u.playedWith,
+                ]
+              : u.playedWith,
           };
         }
 
@@ -1149,23 +1182,25 @@ export const TeeBoxProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             id: uid('end'),
             label,
             fromUserId: activeUser.id,
-            courseId,
+            courseId: hasCourse ? courseId : undefined,
             createdAt: nowIso,
           }));
           return {
             ...u,
             connections: alreadyConn ? u.connections : [activeUser.id, ...u.connections],
             endorsements: [...newEndorsements, ...u.endorsements],
-            playedWith: [
-              {
-                partnerUserId: activeUser.id,
-                clubId,
-                courseId,
-                date: today,
-                verifiedVia: 'qr' as const,
-              },
-              ...u.playedWith,
-            ],
+            playedWith: hasCourse
+              ? [
+                  {
+                    partnerUserId: activeUser.id,
+                    clubId: clubId!,
+                    courseId: courseId!,
+                    date: today,
+                    verifiedVia: 'qr' as const,
+                  },
+                  ...u.playedWith,
+                ]
+              : u.playedWith,
           };
         }
 
@@ -1221,8 +1256,8 @@ export const TeeBoxProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       (async () => {
         const { error } = await client.rpc('connect_via_qr', {
           p_partner_id: partnerUserId,
-          p_club_id: clubId,
-          p_course_id: courseId,
+          p_club_id: hasCourse ? clubId : null,
+          p_course_id: hasCourse ? courseId : null,
           p_endorsements: endorsementLabels,
           p_intro_message: introMessage.trim() || null,
         });
@@ -1231,8 +1266,8 @@ export const TeeBoxProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           await client.from('connection_requests').insert({
             from_user_id: authUserId,
             to_user_id: partnerUserId,
-            note: introMessage.trim() || 'Scanned your 18th-Green QR card!',
-            course_id: courseId || null,
+            note: introMessage.trim() || 'Scanned your TeeBox QR card!',
+            course_id: hasCourse ? courseId : null,
             status: 'pending',
           });
         }
